@@ -1,0 +1,52 @@
+# Эталонная структура ai/work/<task-id>/02-model.yaml
+# Все задачи, читающие/пишущие модель, ОБЯЗАНЫ соблюдать эту структуру.
+# Лишние ключи не добавлять. Неизвестное не угадывать.
+
+schema_version: 1
+
+task_id: "<task-id>"            # string, обязат., совпадает с именем папки задачи
+status: "READY"                  # enum: READY | NEEDS_CLARIFICATION
+source_type: "requirements"      # enum: requirements | code_only | mixed
+
+# Сводка открытых вопросов (копия/ссылка на 01-questions.yaml). Пустой список, если вопросов нет.
+open_questions:
+  - id: "Q-01"                  # string, соответствует id в 01-questions.yaml
+    severity: "blocker"          # enum: blocker | major | minor
+    question: "Короткий вопрос (да/нет, число, роль или статус)?"
+    answer: null                 # null | string; blocker с answer=null => статус NEEDS_CLARIFICATION
+
+roles:                           # список ролей из источника; пустой список, если ролей нет
+  - id: "admin"                 # snake_case
+    name: "Администратор"       # человекочитаемое имя
+    source: "00-bundle.md#roles"
+
+fields:                          # поля/параметры сущностей и API; пустой список, если не применимо
+  - name: "email"               # snake_case
+    entity: "user"              # сущность/объект, к которой относится поле
+    type: "string"              # string | integer | number | boolean | array | object | date | datetime | enum | uuid | unknown
+    required: true               # true | false | null (null = неизвестно, требуется OPEN_QUESTION)
+    min: null                    # number | null (мин. значение/длина)
+    max: null                    # number | null (макс. значение/длина)
+    rules:                       # список правил/ограничений; пустой список, если нет
+      - "формат email"
+    source: "00-bundle.md#api-users"
+
+transitions:                     # переходы статусов/состояний; пустой список, если не применимо
+  - entity: "order"             # сущность
+    from: "draft"               # исходный статус
+    action: "submit"            # действие/событие
+    to: "pending"               # целевой статус
+    allowed_roles: ["user"]      # список role.id; пустой список = неизвестно (OPEN_QUESTION)
+    denied_status: 403           # HTTP-код/код отказа при запрете | null
+    source: "00-bundle.md#status-model"
+
+scenarios:                       # пользовательские и граничные сценарии
+  - id: "UC-01"                 # UC-01.. для user, EC-01.. для edge
+    type: "user"                 # enum: user | edge
+    priority: "P0"               # enum: P0 | P1 | P2
+    layer: "API"                 # enum: API | UI | API+UI
+    role: "user"                 # role.id | "anonymous" | "system" | null
+    precondition: "Пользователь авторизован, заказ в статусе draft"
+    summary: "Короткое название сценария"
+    expected: "Ожидаемый наблюдаемый результат (статус/ответ/экран/сообщение)"
+    source: "00-bundle.md#ac-1"

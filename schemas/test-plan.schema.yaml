@@ -1,0 +1,69 @@
+﻿# Эталон структуры ai/work/<task-id>/04-test-plan.yaml
+# Явная схема (без JSON Schema). QA Designer формирует файл строго по этому шаблону.
+# Неизвестные ожидания: TBD (OPEN_QUESTION-N), не угадывать.
+
+schema_version: 1
+
+task_id: "<task-id>"                # string, совпадает с именем рабочей папки
+status: "READY"                      # enum: READY | BLOCKED
+source_model: "ai/work/<task-id>/02-model.yaml"  # путь к модели-источнику
+
+# Открытые вопросы, влияющие на тест-план (из 02-model.yaml / 01-questions.yaml + выявленные при дизайне).
+open_questions:
+  - id: "Q-01"                       # string, OPEN_QUESTION-N ссылается на этот id/номер
+    severity: "blocker"              # enum: blocker | major | minor
+    question: "Формулировка вопроса"
+    answer: null                     # null | string
+
+# API-кейсы. Пустой список допустим только при отсутствии API в модели (зафиксировать в notes на уровне плана при необходимости).
+api_cases:
+  - id: "API-TC-001"                 # API-TC-001..N, уникален
+    title: "Короткое название кейса"
+    type: "functional"               # enum: functional | integration | validation | role | e2e
+    priority: "P0"                   # enum: P0 | P1 | P2
+    model_ref: "field:user.email"    # field:<entity.name> | transition:<entity.action> | scenario:<id>
+    source: "02-model.yaml#fields.user.email" # путь/якорь на источник истины
+    precondition: "Пользователь существует, роль admin"
+    steps:                           # список шагов
+      - "Отправить запрос с валидными данными"
+    test_data:
+      note: "Конкретные значения или описание данных"
+    request:
+      method: "POST"                 # GET|POST|PUT|PATCH|DELETE|...
+      endpoint: "/users"
+      role: "admin"                  # role.id | anonymous | system
+      headers: {}                    # object, опц.
+      params: {}                     # object, опц.
+      body: {}                       # object|string|null, опц.
+    expected_status: 201             # int | string (TBD (OPEN_QUESTION-N))
+    expected_body:
+      checks:
+        - "Тело содержит id созданного пользователя"
+    expected: "Пользователь создан, возвращён 201 и id"
+    notes: null                      # string | null
+
+# UI/E2E-кейсы. Пустой список допустим только при отсутствии UI в модели.
+ui_cases:
+  - id: "UI-TC-001"                  # UI-TC-001..N или E2E-TC-001..N, уникален
+    title: "Короткое название кейса"
+    type: "functional"               # enum: functional | integration | validation | role | e2e
+    priority: "P1"                   # enum: P0 | P1 | P2
+    model_ref: "scenario:UC-01"      # field:<entity.name> | transition:<entity.action> | scenario:<id>
+    source: "02-model.yaml#scenarios.UC-01"
+    screen: "Экран создания пользователя" # для UI-кейса; для e2e можно указать основной экран
+    flow: "Создание пользователя"     # бизнес-поток (обязателен для e2e, опц. для UI)
+    role: "admin"                    # role.id | anonymous | system
+    precondition: "Администратор авторизован"
+    setup_via_api: false             # true если предусловие готовится через API
+    setup_note: null                 # string | null; обязателен по смыслу при setup_via_api: true
+    steps:
+      - "Открыть экран создания пользователя"
+      - "Заполнить обязательные поля валидными значениями"
+      - "Нажать Сохранить"
+    test_data:
+      note: "Валидные значения полей"
+    expected:
+      ui_state: "Форма закрыта, запись отображается в списке"
+      message: null                  # string | TBD (OPEN_QUESTION-N) | null
+      navigation: "Переход к списку пользователей"
+    notes: null                      # string | null
